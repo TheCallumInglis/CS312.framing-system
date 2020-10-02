@@ -9,8 +9,18 @@
 <div>
     <form action="framing.php" method="POST">
         <p>Frame of Size
-            <input type="number" name="f_width" placeholder="Width..."> x
-            <input type="number" name="f_height" placeholder="Height..."> mm
+            <input type="number" name="f_width" placeholder="Width..." step="any"> x
+            <input type="number" name="f_height" placeholder="Height..." step="any">
+            <select name="f_units">
+                <option value="mm">mm</option>
+                <option value="cm">cm</option>
+                <option value="inch">inch</option>
+            </select>
+        </p>
+        <p>
+            Postage:
+            <label><input type="radio" name="postage" value="standard" checked> Standard</label>
+            <label><input type="radio" name="postage" value="rapid"> Rapid</label>
         </p>
         <p><input type="submit" name="Submit"></p>
     </form>
