@@ -74,6 +74,8 @@ if ($width == null || $height == null) { echo "Error converting units, please tr
 $postage = $_POST['postage'];
 if (!in_array($postage, $valid_postage)) { echo "Invalid postage provided, please try again. Valid postage includes: " . implode(", ", $valid_postage) ; exit(); }
 
+// Retrieve email address
+$email = $_POST['email'];
 
 // Calculate frame price, postage price & total price
 $price = getPrice($width, $height);
@@ -88,4 +90,15 @@ $d_priceTotal = number_format($priceTotal, 2);
 
 
 // Display price
-echo "Your frame will cost £{$d_price} plus {$postage} of £{$d_pricePostage} giving a total price of £{$d_priceTotal}";
+$output =  "Your frame will cost £{$d_price} plus {$postage} postage of £{$d_pricePostage} giving a total price of £{$d_priceTotal}";
+echo $output;
+
+// Email price if an email address was provided
+if (strlen($email) > 0) {
+    if (mail($email, "Frame Price Estimator", wordwrap($output,70))) {
+        echo "<br>Email sent";
+    } else {
+        echo "<br>Failed to send email :(";
+    }
+}
+
