@@ -1,48 +1,59 @@
 <?php
 
-$valid_units = ["mm", "cm", "inch"];
-$valid_postage = ["standard", "rapid"];
-
-
+/* Convert given units to meters, with error handling */
 function convertToMeters($length, $currentUnits) {
-    switch ($currentUnits) {
-        case "mm":
-            $multiplier = 0.001;
-            break;
-        case "cm":
-            $multiplier = 0.01;
-            break;
-        case "inch":
-            $multiplier = 0.0254; // https://www.google.com/search?q=inch+to+meter
-            break;
-        default:
-            $multiplier = false;
+
+    // Conversion multiplier from units to meters
+    $dict_units = [
+        "mm"    => 0.001,
+        "cm"    => 0.01,
+        "inch"  => 0.0254 // https://www.google.com/search?q=inch+to+meter
+    ];
+
+    if (!array_key_exists($currentUnits, $dict_units)) {
+
+        // Compose string of valid units
+        $valid_units = "";
+        foreach ($dict_units as $u => $k) { $valid_units .= $u . " "; }
+
+        echo "Invalid units provided, please try again. Valid units include: {$valid_units}";
+        exit();
     }
 
-    // Invalid units provided
-    if (!$multiplier) { return null; }
-
-    return $length * $multiplier;
+    return $length * $dict_units[$currentUnits];
 }
 
+/* Area = width * height */
 function getArea($width, $height) {
     return $width * $height;
 }
 
-// Standard postage costs 3L+4 pounds
-// Rapid    postage costs 4L+8 pounds
+/** Calculate postage cost, where L is the longest edge
+ *  Standard = 3L+4
+ *  Rapid    = 4L+8
+ *
+ * @param $width double Width of frame in meters
+ * @param $height double Height of frame in meters
+ * @param $postage string Postage option chosen
+ * @return float|int|null Postage cost (£)
+ */
 function getPostageCost($width, $height, $postage) {
+    $valid_postage = ["standard", "rapid"]; // Valid postage types
+
     $l = max($width, $height); // Longest edge
 
     switch ($postage) {
         case "standard":
             $postage = (3*$l) + 8;
             break;
+
         case "rapid":
             $postage = (4*$l) + 8;
             break;
+
         default:
-            $postage = null;
+            echo "Invalid postage provided, please try again. Valid postage includes: " . implode(", ", $valid_postage);
+            exit();
     }
 
     return $postage;
@@ -50,55 +61,59 @@ function getPostageCost($width, $height, $postage) {
 
 /**
  * Price = A^2 + 90A + 5
- * @param $width int Frame width
- * @param $height int Frame height
- * @return float|int
+ * @param $width double Frame width in meters
+ * @param $height double Frame height in meters
+ * @return float|int Price of frame (£)
  */
 function getPrice($width, $height) {
     $area = getArea($width, $height);
-
     return ($area * $area) + (90 * $area) + 5;
 }
 
+/**
+ * Send quote to client by email, if an email address was provided
+ *
+ * @param $email string Client email address
+ * @param $output string Quote
+ */
+function emailQuote($email, $output) {
+    $subject = "Frame Price Estimator";
 
-// Retrieve units of measurement & check it is valid
-$units = $_POST['f_units'];
-if (!in_array($units, $valid_units)) { echo "Invalid units provided, please try again. Valid units include: " . implode(", ", $valid_units) ; exit(); }
+    // Only email if an email address was provided
+    // @TODO Verify email address
+    if (strlen($email) == 0) { return; }
+
+    if (mail($email, $subject, wordwrap($output,70))) {
+        echo "<br>Email sent";
+        return;
+    }
+
+    echo "<br>Failed to send email :(";
+}
+
+// Retrieve form fields
+$units      = $_POST['f_units'];
+$postage    = $_POST['postage'];
+$email      = $_POST['email'];
 
 // Retrieve width & height of frame, convert to meters
-$width = convertToMeters($_POST['f_width'], $units);
-$height = convertToMeters($_POST['f_height'], $units);
-if ($width == null || $height == null) { echo "Error converting units, please try again."; exit(); }
-
-// Retrieve postage option & check it is valid
-$postage = $_POST['postage'];
-if (!in_array($postage, $valid_postage)) { echo "Invalid postage provided, please try again. Valid postage includes: " . implode(", ", $valid_postage) ; exit(); }
-
-// Retrieve email address
-$email = $_POST['email'];
+$width      = convertToMeters($_POST['f_width'], $units);
+$height     = convertToMeters($_POST['f_height'], $units);
 
 // Calculate frame price, postage price & total price
-$price = getPrice($width, $height);
-$pricePostage = getPostageCost($width, $height, $postage);
-$priceTotal = $price + $pricePostage;
-
+$price          = getPrice($width, $height);
+$pricePostage   = getPostageCost($width, $height, $postage);
+$priceTotal     = $price + $pricePostage;
 
 // Format nicely, to two decimal places
-$d_price = number_format($price, 2);
+$d_price        = number_format($price, 2);
 $d_pricePostage = number_format($pricePostage, 2);
-$d_priceTotal = number_format($priceTotal, 2);
+$d_priceTotal   = number_format($priceTotal, 2);
 
 
-// Display price
+// Display price & email quote
 $output =  "Your frame will cost £{$d_price} plus {$postage} postage of £{$d_pricePostage} giving a total price of £{$d_priceTotal}";
 echo $output;
+emailQuote($email, $output);
 
-// Email price if an email address was provided
-if (strlen($email) > 0) {
-    if (mail($email, "Frame Price Estimator", wordwrap($output,70))) {
-        echo "<br>Email sent";
-    } else {
-        echo "<br>Failed to send email :(";
-    }
-}
 
