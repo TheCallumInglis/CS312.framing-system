@@ -1,5 +1,13 @@
 <?php
 
+require("secrets.php");
+require("database.php");
+
+if (!defined("DATABASE") || strlen(DATABASE['HOST']) === 0) {
+    echo "No database credentials supplied. Please include these in secrets.php and try again";
+    exit();
+}
+
 /* Convert given units to meters, with error handling */
 function convertToMeters($length, $currentUnits) {
 
@@ -87,15 +95,11 @@ function emailQuote($email, $output) {
     echo "<br>Failed to send email :(";
 }
 
-function saveQuote($width, $height, $d_price, $d_pricePostage, $d_priceTotal, $email) {
-    // @TODO save quote to the database
-}
-
 // Retrieve form fields
 $units      = $_POST['f_units'];
 $postage    = $_POST['postage'];
 $email      = $_POST['email'];
-$opt_in      = isset($POST['opt_in']);
+$opt_in      = isset($_POST['opt_in']);
 
 // Retrieve width & height of frame, convert to meters
 $width      = convertToMeters($_POST['f_width'], $units);
@@ -111,11 +115,9 @@ $d_price        = number_format($price, 2);
 $d_pricePostage = number_format($pricePostage, 2);
 $d_priceTotal   = number_format($priceTotal, 2);
 
-
 // Display price & email quote
 $output =  "Your frame will cost £{$d_price} plus {$postage} postage of £{$d_pricePostage} giving a total price of £{$d_priceTotal}";
 echo $output;
-
 
 // Email quote & Save in DB if client has opted in
 if ($opt_in) {
@@ -123,6 +125,7 @@ if ($opt_in) {
     // Only email if an email address was provided
     if (strlen($email) == 0) { return; }
 
+    // Email; Save;
     emailQuote($email, $output);
     saveQuote($width, $height, $d_price, $d_pricePostage, $d_priceTotal, $email);
 }
