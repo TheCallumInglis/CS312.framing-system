@@ -3,32 +3,66 @@
 require("secrets.php");
 require("database.php");
 
+define("MIN_LENGTH", 0.2); // Meters
+define("MAX_LENGTH", 2.0); // Meters
+
 if (!defined("DATABASE") || strlen(DATABASE['HOST']) === 0) {
     echo "No database credentials supplied. Please include these in secrets.php and try again";
     exit();
 }
 
+function lengthError($length = null) {
+    echo "Length must be a non-empty, numeric value between " . MIN_LENGTH . " and " . MAX_LENGTH . " (equivalence) meters. <br>";
+
+    if ($length != null) {
+        echo "You entered {$length} meters. <br>";
+    }
+
+    // @TODO Implement post-back to form on error
+    exit();
+}
+
+function validateEmail($email) {
+    if (empty($email) || !(filter_var($email, FILTER_VALIDATE_EMAIL))) {
+        echo "To receive mail you must provide a valid email address. <br>You entered: {$email} <br>";
+        exit();
+    }
+}
+
 /* Convert given units to meters, with error handling */
 function convertToMeters($length, $currentUnits) {
 
-    // Conversion multiplier from units to meters
+    if (!is_numeric($length) || empty($length)) {
+        lengthError();
+    }
+
+    // Conversion multiplier from {$currentUnits} to meters
     $dict_units = [
         "mm"    => 0.001,
         "cm"    => 0.01,
         "inch"  => 0.0254 // https://www.google.com/search?q=inch+to+meter
     ];
 
+    // Ensure units selected are valid (i.e. user has not submitted bogus values by changing the select options)
     if (!array_key_exists($currentUnits, $dict_units)) {
 
         // Compose string of valid units
         $valid_units = "";
         foreach ($dict_units as $u => $k) { $valid_units .= $u . " "; }
 
-        echo "Invalid units provided, please try again. Valid units include: {$valid_units}";
+        echo "Invalid units provided, please try again. Valid units include: {$valid_units} <br>";
         exit();
     }
 
-    return $length * $dict_units[$currentUnits];
+    // Perform conversion
+    $converted_length = $length * $dict_units[$currentUnits];
+
+    // Ensure length is valid
+    if ($converted_length < MIN_LENGTH || $converted_length > MAX_LENGTH) {
+        lengthError($converted_length);
+    }
+
+    return $converted_length;
 }
 
 /* Area = width * height */
@@ -60,7 +94,7 @@ function getPostageCost($width, $height, $postage) {
             break;
 
         default:
-            echo "Invalid postage provided, please try again. Valid postage includes: " . implode(", ", $valid_postage);
+            echo "Invalid postage provided, please try again. Valid postage includes: " . implode(", ", $valid_postage) . " <br>";
             exit();
     }
 
@@ -95,6 +129,10 @@ function emailQuote($email, $output) {
     echo "<br>Failed to send email :(";
 }
 
+/* Requirement (!)
+ * If the user goes directly to framing.php it should not show errors (i.e. give no errors if everything is empty). */
+if (!isset($_POST['specification'])) { exit(); }
+
 // Retrieve form fields
 $units      = $_POST['f_units'];
 $postage    = $_POST['postage'];
@@ -116,18 +154,18 @@ $d_pricePostage = number_format($pricePostage, 2);
 $d_priceTotal   = number_format($priceTotal, 2);
 
 // Display price & email quote
-$output =  "Your frame will cost £{$d_price} plus {$postage} postage of £{$d_pricePostage} giving a total price of £{$d_priceTotal}";
-echo $output;
+$output =  "Your frame will cost £{$d_price} plus {$postage} postage of £{$d_pricePostage} giving a total price of £{$d_priceTotal} <br>";
 
 // Email quote & Save in DB if client has opted in
 if ($opt_in) {
-    // @TODO verify email address
     // Only email if an email address was provided
-    if (strlen($email) == 0) { return; }
+    validateEmail($email);
 
     // Email; Save;
     emailQuote($email, $output);
     saveQuote($width, $height, $d_price, $d_pricePostage, $d_priceTotal, $email);
 }
+
+echo $output;
 
 
