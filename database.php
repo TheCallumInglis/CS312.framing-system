@@ -59,3 +59,22 @@ function saveQuote($width, $height, $d_price, $d_pricePostage, $d_priceTotal, $e
         die("Failed to insert this record into the database - " . $insert->error);
     }
 }
+
+/* Retrieve quotes */
+function getQuotes() {
+    $conn = getDBConn();
+
+    $select = $conn->prepare("SELECT * FROM FRAMING_SYSTEM_QUOTE");
+
+    if (!$select->execute()) {
+        die("Failed to select records from database - " . $select->error);
+    }
+
+    $result = $select->get_result()->fetch_all(MYSQLI_ASSOC);
+
+    if (!$result) {
+        die("There was an error selecting records from the database");
+    }
+
+    return $result;
+}
