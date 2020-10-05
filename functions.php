@@ -1,29 +1,52 @@
 <?php
 
-function lengthError($length = null) {
-    echo "Length must be a non-empty, numeric value between " . MIN_LENGTH . " and " . MAX_LENGTH . " (equivalence) meters. <br>";
+function addFormError($field, $error) {
+    global $form_errors;
+    $form_errors[$field] = $error;
+}
 
-    if ($length != null) {
-        echo "You entered {$length} meters. <br>";
+function areFormErrors() {
+    global $form_errors;
+    return (sizeof($form_errors) > 0);
+}
+
+function getErrorStatus($field) {
+    global $form_errors;
+    if (isset($form_errors[$field])) {
+        echo "<p class='error'><b>$field:</b> " . $form_errors[$field] . "</p>";
     }
+}
 
-    // @TODO Implement post-back to form on error
-    exit();
+/* Used to display non-error fields if form validation partially fails */
+function getValue($field) {
+    global $form_errors;
+    return (isset($form_errors[$field]) || !(isset($_POST[$field])) ? "" : $_POST[$field]);
 }
 
 function validateEmail($email) {
     if (empty($email) || !(filter_var($email, FILTER_VALIDATE_EMAIL))) {
-        echo "To receive mail you must provide a valid email address. <br>You entered: {$email} <br>";
-        exit();
+        $email = (empty($email) ? "(Nothing)" : $email);
+        addFormError("email", "To receive mail you must provide a valid email address. You entered: {$email}");
     }
 }
 
-/* Convert given units to meters, with error handling */
-function convertToMeters($length, $currentUnits) {
+/* Ensure units selected are valid (i.e. user has not submitted bogus values by changing the select options) */
+function validateUnits($currentUnits, $dict_units) {
+    if (!array_key_exists($currentUnits, $dict_units)) {
 
-    if (!is_numeric($length) || empty($length)) {
-        lengthError();
+        // Compose string of valid units
+        $valid_units = "";
+        foreach ($dict_units as $u => $k) { $valid_units .= $u . " "; }
+
+        addFormError("f_units", "Invalid units provided, please try again. Valid units include: {$valid_units}");
+        return 0;
     }
+
+    return true;
+}
+
+/* Convert given units to meters, with error handling */
+function convertToMeters($field, $length, $currentUnits) {
 
     // Conversion multiplier from {$currentUnits} to meters
     $dict_units = [
@@ -32,15 +55,14 @@ function convertToMeters($length, $currentUnits) {
         "inch"  => 0.0254 // https://www.google.com/search?q=inch+to+meter
     ];
 
-    // Ensure units selected are valid (i.e. user has not submitted bogus values by changing the select options)
-    if (!array_key_exists($currentUnits, $dict_units)) {
+    // Valid measurement units check
+    if (!validateUnits($currentUnits, $dict_units)) { return 0; }
 
-        // Compose string of valid units
-        $valid_units = "";
-        foreach ($dict_units as $u => $k) { $valid_units .= $u . " "; }
-
-        echo "Invalid units provided, please try again. Valid units include: {$valid_units} <br>";
-        exit();
+    // Numeric, non-empty checks
+    if (!is_numeric($length) || empty($length)) {
+        $length = (empty($length) ? "(Nothing)" : $length);
+        addFormError($field, "Length must be a non-empty, numeric value between " . MIN_LENGTH . " and " . MAX_LENGTH . " (equivalence) meters. You entered $length $currentUnits");
+        return 0;
     }
 
     // Perform conversion
@@ -48,7 +70,8 @@ function convertToMeters($length, $currentUnits) {
 
     // Ensure length is valid
     if ($converted_length < MIN_LENGTH || $converted_length > MAX_LENGTH) {
-        lengthError($converted_length);
+        addFormError($field, "Length must be a non-empty, numeric value between " . MIN_LENGTH . " and " . MAX_LENGTH . " (equivalence) meters. You entered $converted_length meters.");
+        return 0;
     }
 
     return $converted_length;
@@ -83,8 +106,8 @@ function getPostageCost($width, $height, $postage) {
             break;
 
         default:
-            echo "Invalid postage provided, please try again. Valid postage includes: " . implode(", ", $valid_postage) . " <br>";
-            exit();
+            addFormError("postage", "Invalid postage provided, please try again. Valid postage includes: " . implode(", ", $valid_postage));
+            return 0;
     }
 
     return $postage;
@@ -106,14 +129,9 @@ function getPrice($width, $height) {
  *
  * @param $email string Client email address
  * @param $output string Quote
+ * @return string Email sending status
  */
 function emailQuote($email, $output) {
     $subject = "Frame Price Estimator";
-
-    if (mail($email, $subject, wordwrap($output,70))) {
-        echo "<br>Email sent";
-        return;
-    }
-
-    echo "<br>Failed to send email :(";
+    return (mail($email, $subject, wordwrap($output,70))) ? "Email Sent" : "Failed to send email :(";
 }
