@@ -65,7 +65,9 @@ if (!defined("DATABASE") || strlen(DATABASE['HOST']) === 0) {
         </tbody>
     </table>
     <hr>
-    <a href="index.html">New Quote</a>
+    <a href="index.php">New Quote</a>
+    <hr>
+    &copy; <a href="https://calluminglis.com">Callum Inglis</a> - 3rd Year, MEng Computer Science, University of Strathclyde.
 </div>
 </body>
 </html>

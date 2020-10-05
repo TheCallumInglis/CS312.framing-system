@@ -1,8 +1,23 @@
-CS312: Web Applications Development
-Framing System
-Web App Dev Assessment 1: Frame cost estimator
-This assessment is in layers - you must do basic layers before moving on. 
-You should make a very good attempt at, say, layer C before moving on to layer D. If you do not attempt layer C you cannot get marks for layers D onwards.
+**CS312: Web Applications Development  
+                  Framing System**  
+Web App Dev Assessment 1: Frame cost estimator  
+_____
+**Setup**  
+- Create ./secrets.php and populate with your database `host`, `username`, `password` and `database`. You may use this template:
+```php
+define("DATABASE",
+    [
+        "HOST"      => "",
+        "DB"        => "",
+        "USERNAME"  => "",
+        "PASSWORD"  => ""
+    ]
+);
+```
+- Failing to do this will result in the error `No database credentials supplied. Please include these in secrets.php and try again` 
+____
+This assessment is in layers - you must do basic layers before moving on.   
+You should make a very good attempt at, say, layer C before moving on to layer D. If you do not attempt layer C you cannot get marks for layers D onwards.  
 
 You should create a new folder on devweb for this project. As an element of privacy you should name this folder with random letters (maybe picking one from https://devweb3000.cis.strath.ac.uk/~aes02112/312/random.php )
 
