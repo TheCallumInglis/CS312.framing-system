@@ -131,7 +131,7 @@ function emailQuote($email, $output) {
 
 /* Requirement (!)
  * If the user goes directly to framing.php it should not show errors (i.e. give no errors if everything is empty). */
-if (!isset($_POST['specification'])) { exit(); }
+if (!isset($_POST['Submit'])) { exit(); }
 
 // Retrieve form fields
 $units      = $_POST['f_units'];
