@@ -28,7 +28,7 @@ function initTable() {
           `PRICE_FRAME`     double      NOT NULL,
           `PRICE_POSTAGE`   double      NOT NULL,
           `PRICE_TOTAL`     double      NOT NULL,
-          `EMAIL`           mediumtext  NOT NULL
+          `EMAIL`           varchar(255)  NOT NULL
         )"
     );
 

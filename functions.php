@@ -27,6 +27,9 @@ function validateEmail($email) {
     if (empty($email) || !(filter_var($email, FILTER_VALIDATE_EMAIL))) {
         $email = (empty($email) ? "(Nothing)" : $email);
         addFormError("email", "To receive mail you must provide a valid email address. You entered: {$email}");
+    } else if (strlen($email) > 250) {
+	$email = "";
+	addFormError("email", "Your email address must be no longer than 250 characters");
     }
 }
 
